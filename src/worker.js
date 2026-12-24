@@ -62,10 +62,29 @@ function credentials(action,input) {
 }
 async function upstream(request, env, action, data, token='') {
   let url;
-  try {
-    if(typeof env.GAS_API_KEY!=='string'||!env.GAS_API_KEY)throw Error();
-    url=gasUrl(env);
-  }catch{return {response:err(503,'NOT_CONFIGURED','ตั้ง GAS_WEB_APP_URL แบบ /exec และ GAS_API_KEY ใน Worker Secrets')};}
+
+if (!env.GAS_API_KEY) {
+    return {
+        response: err(503, 'MISSING_API_KEY',
+            'Worker ไม่พบค่า GAS_API_KEY')
+    };
+}
+
+if (!env.GAS_WEB_APP_URL) {
+    return {
+        response: err(503, 'MISSING_GAS_URL',
+            'Worker ไม่พบค่า GAS_WEB_APP_URL')
+    };
+}
+
+try {
+    url = gasUrl(env);
+} catch {
+    return {
+        response: err(503, 'INVALID_GAS_URL',
+            'พบ GAS_WEB_APP_URL แต่รูปแบบ URL ไม่ผ่านการตรวจสอบ')
+    };
+}
   const prepared=credentials(action,data);
   if(!prepared)return {response:err(400,'VALIDATION','กรุณาโหลดหน้าเว็บใหม่เพื่อประมวลผลรหัสผ่าน')};
   try{
